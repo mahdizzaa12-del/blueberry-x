@@ -4,7 +4,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-const String ollamaUrl = 'http://10.43.151.202:11434/api/chat';
+const String ollamaUrl =
+    'http://10.43.151.202:11434/api/chat';
+
 const String modelName = 'blueberry-x:latest';
 
 const String systemPrompt = '''
@@ -69,8 +71,11 @@ class ChatPage extends StatefulWidget {
 }
 
 class _ChatPageState extends State<ChatPage> {
-  final TextEditingController controller = TextEditingController();
-  final ScrollController scrollController = ScrollController();
+  final TextEditingController controller =
+      TextEditingController();
+
+  final ScrollController scrollController =
+      ScrollController();
 
   final List<ChatMessage> messages = [];
 
@@ -122,6 +127,9 @@ class _ChatPageState extends State<ChatPage> {
           'stream': false,
           'think': false,
           'keep_alive': '10m',
+          'options': {
+            'num_predict': 128,
+          },
         }),
       );
 
@@ -227,6 +235,20 @@ class _ChatPageState extends State<ChatPage> {
     });
   }
 
+  // لوگوی اصلی BLUEBERRY X
+  // دقیقاً همان ایموجی بلوبری
+
+  Widget blueberryLogo() {
+    return const Text(
+      '🫐',
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 82,
+        height: 1.2,
+      ),
+    );
+  }
+
   Widget welcomeScreen() {
     return Center(
       child: SingleChildScrollView(
@@ -234,24 +256,7 @@ class _ChatPageState extends State<ChatPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 95,
-              height: 95,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF8055E8),
-                    Color(0xFF37B9D6),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(30),
-              ),
-              child: const Icon(
-                Icons.auto_awesome,
-                color: Colors.white,
-                size: 48,
-              ),
-            ),
+            blueberryLogo(),
 
             const SizedBox(height: 25),
 
@@ -311,7 +316,8 @@ class _ChatPageState extends State<ChatPage> {
           : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.88,
+          maxWidth:
+              MediaQuery.of(context).size.width * 0.88,
         ),
         margin: const EdgeInsets.symmetric(
           horizontal: 13,
@@ -368,7 +374,8 @@ class _ChatPageState extends State<ChatPage> {
                     borderRadius: BorderRadius.circular(20),
                     borderSide: BorderSide.none,
                   ),
-                  contentPadding: const EdgeInsets.symmetric(
+                  contentPadding:
+                      const EdgeInsets.symmetric(
                     horizontal: 17,
                     vertical: 14,
                   ),
@@ -407,6 +414,16 @@ class _ChatPageState extends State<ChatPage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF11182B),
+
+        leadingWidth: 55,
+
+        leading: const Center(
+          child: Text(
+            '🫐',
+            style: TextStyle(fontSize: 30),
+          ),
+        ),
+
         title: const Text(
           'BLUEBERRY X',
           style: TextStyle(
@@ -414,6 +431,7 @@ class _ChatPageState extends State<ChatPage> {
             fontSize: 18,
           ),
         ),
+
         actions: [
           IconButton(
             onPressed: newChat,
@@ -433,7 +451,8 @@ class _ChatPageState extends State<ChatPage> {
                     padding: const EdgeInsets.symmetric(
                       vertical: 12,
                     ),
-                    itemCount: messages.length + (isLoading ? 1 : 0),
+                    itemCount:
+                        messages.length + (isLoading ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index == messages.length) {
                         return const Padding(
