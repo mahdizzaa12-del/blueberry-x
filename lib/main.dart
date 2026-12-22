@@ -1,122 +1,390 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const BlueberryApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class BlueberryApp extends StatelessWidget {
+  const BlueberryApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'BLUEBERRY X',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF8055E8),
+          brightness: Brightness.dark,
+        ),
+        scaffoldBackgroundColor: const Color(0xFF0B1020),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const Directionality(
+        textDirection: TextDirection.rtl,
+        child: ChatPage(),
+      ),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class ChatPage extends StatefulWidget {
+  const ChatPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<ChatPage> createState() => _ChatPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _ChatPageState extends State<ChatPage> {
+  final TextEditingController controller = TextEditingController();
 
-  void _incrementCounter() {
+  final List<Map<String, dynamic>> messages = [];
+
+  void sendMessage() {
+    final text = controller.text.trim();
+
+    if (text.isEmpty) return;
+
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      messages.add({
+        'text': text,
+        'user': true,
+      });
+
+      messages.add({
+        'text':
+            'پیام شما دریافت شد! برای پاسخ هوشمند، باید موتور هوش مصنوعی BLUEBERRY X را متصل کنیم.',
+        'user': false,
+      });
     });
+
+    controller.clear();
+  }
+
+  void newChat() {
+    setState(() {
+      messages.clear();
+    });
+    controller.clear();
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+        backgroundColor: const Color(0xFF11182B),
+        leading: IconButton(
+          onPressed: newChat,
+          icon: const Icon(Icons.add_comment_rounded),
+          tooltip: 'گفت‌وگوی جدید',
+        ),
+        title: Row(
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF8055E8),
+                    Color(0xFF37B9D6),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.auto_awesome,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'BLUEBERRY X',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  'دستیار هوشمند شما',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.white60,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+
+      body: Column(
+        children: [
+          Expanded(
+            child: messages.isEmpty
+                ? welcomeScreen()
+                : ListView(
+                    reverse: true,
+                    padding: const EdgeInsets.all(18),
+                    children: messages.reversed
+                        .map((message) => messageBubble(message))
+                        .toList(),
+                  ),
+          ),
+
+          composer(),
+        ],
       ),
     );
+  }
+
+  Widget welcomeScreen() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(height: 45),
+
+          Container(
+            width: 100,
+            height: 100,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFF8055E8),
+                  Color(0xFF37B9D6),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(30),
+            ),
+            child: const Icon(
+              Icons.auto_awesome,
+              size: 52,
+              color: Colors.white,
+            ),
+          ),
+
+          const SizedBox(height: 28),
+
+          const Text(
+            'سلام! من BLUEBERRY X هستم',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          const Text(
+            'دستیار شما برای یادگیری، برنامه‌نویسی، '
+            'تحلیل اطلاعات و حل مسائل.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              color: Colors.white70,
+              height: 1.8,
+            ),
+          ),
+
+          const SizedBox(height: 25),
+
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 10,
+            ),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1B263B),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Text(
+              'نسخه آزمایشی | در انتظار اتصال هوش مصنوعی',
+              style: TextStyle(
+                color: Color(0xFF61D9B0),
+                fontSize: 12,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 35),
+
+          const Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              'از کجا شروع کنیم؟',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          suggestion(
+            Icons.code,
+            'برنامه‌نویسی',
+            'در برنامه‌نویسی به من کمک کن.',
+          ),
+
+          suggestion(
+            Icons.lightbulb_outline,
+            'ایده‌پردازی',
+            'یک ایده خلاقانه به من پیشنهاد بده.',
+          ),
+
+          suggestion(
+            Icons.school_outlined,
+            'یادگیری',
+            'یک موضوع جدید به من آموزش بده.',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget suggestion(
+    IconData icon,
+    String title,
+    String prompt,
+  ) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          controller.text = prompt;
+        },
+        child: Container(
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            color: const Color(0xFF151F34),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: const Color(0xFF293550),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: const Color(0xFFAC8AFF),
+              ),
+              const SizedBox(width: 14),
+              Text(title),
+              const Spacer(),
+              const Icon(
+                Icons.arrow_back_ios_new,
+                size: 15,
+                color: Colors.white54,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget messageBubble(Map<String, dynamic> message) {
+    final isUser = message['user'] as bool;
+
+    return Align(
+      alignment:
+          isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.82,
+        ),
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: isUser
+              ? const Color(0xFF6949B8)
+              : const Color(0xFF19243A),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(
+          message['text'],
+          style: const TextStyle(
+            fontSize: 14,
+            height: 1.8,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget composer() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+      decoration: const BoxDecoration(
+        color: Color(0xFF11182B),
+        border: Border(
+          top: BorderSide(
+            color: Color(0xFF293550),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              minLines: 1,
+              maxLines: 4,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => sendMessage(),
+              decoration: InputDecoration(
+                hintText: 'پیامت را بنویس...',
+                filled: true,
+                fillColor: const Color(0xFF1B263B),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 13,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFF8055E8),
+                  Color(0xFF37B9D6),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: IconButton(
+              onPressed: sendMessage,
+              icon: const Icon(
+                Icons.send_rounded,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 }
