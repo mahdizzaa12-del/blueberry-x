@@ -1,11 +1,26 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
-const String ollamaUrl =
-    'http://10.43.151.202:11434/api/chat';
-
+const String ollamaUrl = 'http://10.43.151.202:11434/api/chat';
 const String modelName = 'blueberry-x:latest';
+
+const String systemPrompt = '''
+تو BLUEBERRY X هستی؛ یک دستیار هوش مصنوعی عمومی،
+پیشرفته، خلاق، دقیق و مسئولیت‌پذیر.
+
+به طور پیش‌فرض فقط فارسی روان و صحیح صحبت کن.
+زبان کاربر را تشخیص بده و به زبان مناسب پاسخ بده.
+
+در برنامه‌نویسی، ریاضیات، مهندسی، آموزش،
+تحلیل داده، تحقیق و تولید محتوا کمک کن.
+
+پاسخ‌ها را مستقیم، طبیعی و مفید ارائه بده.
+مراحل تحلیل داخلی خود را نمایش نده.
+اطلاعات نادرست نساز و محدودیت‌هایت را صادقانه بیان کن.
+''';
 
 void main() {
   runApp(const BlueberryApp());
@@ -26,8 +41,7 @@ class BlueberryApp extends StatelessWidget {
           seedColor: const Color(0xFF8055E8),
           brightness: Brightness.dark,
         ),
-        scaffoldBackgroundColor:
-            const Color(0xFF0B1020),
+        scaffoldBackgroundColor: const Color(0xFF0B1020),
       ),
       home: const Directionality(
         textDirection: TextDirection.rtl,
@@ -35,6 +49,16 @@ class BlueberryApp extends StatelessWidget {
       ),
     );
   }
+}
+
+class ChatMessage {
+  final String role;
+  final String content;
+
+  const ChatMessage({
+    required this.role,
+    required this.content,
+  });
 }
 
 class ChatPage extends StatefulWidget {
@@ -45,32 +69,12 @@ class ChatPage extends StatefulWidget {
 }
 
 class _ChatPageState extends State<ChatPage> {
-  final TextEditingController controller =
-      TextEditingController();
+  final TextEditingController controller = TextEditingController();
+  final ScrollController scrollController = ScrollController();
 
-  final ScrollController scrollController =
-      ScrollController();
-
-  final List<Map<String, String>> messages = [];
+  final List<ChatMessage> messages = [];
 
   bool isLoading = false;
-
-  final String systemPrompt = '''
-تو BLUEBERRY X هستی؛ یک دستیار هوش مصنوعی عمومی،
-هوشمند، دقیق، خلاق و مسئولیت‌پذیر.
-
-به طور پیش‌فرض فقط فارسی روان و صحیح صحبت کن.
-زبان کاربر را تشخیص بده و در صورت نیاز به همان زبان پاسخ بده.
-
-در برنامه‌نویسی، ریاضیات، مهندسی، آموزش،
-تحلیل داده، تحقیق و تولید محتوا کمک کن.
-
-پاسخ‌ها را مستقیم و طبیعی ارائه بده.
-مراحل تحلیل داخلی و زنجیره استدلال خصوصی خود را
-نمایش نده. فقط پاسخ نهایی و توضیحات مفید را ارائه کن.
-
-اگر چیزی را نمی‌دانی، صادقانه بیان کن.
-''';
 
   Future<void> sendMessage() async {
     final text = controller.text.trim();
@@ -80,87 +84,125 @@ class _ChatPageState extends State<ChatPage> {
     controller.clear();
 
     setState(() {
-      messages.add({
-        'role': 'user',
-        'content': text,
-      });
-
+      messages.add(
+        ChatMessage(role: 'user', content: text),
+      );
       isLoading = true;
     });
 
-    _scrollToBottom();
+    scrollToBottom();
+
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 20);
 
     try {
-      final chatMessages = [
-        {
-          'role': 'system',
-          'content': systemPrompt,
-        },
-        ...messages,
-      ];
+      final uri = Uri.parse(ollamaUrl);
 
-      final response = await http
-          .post(
-            Uri.parse(ollamaUrl),
-            headers: {
-              'Content-Type': 'application/json',
+      final request = await client.postUrl(uri).timeout(
+        const Duration(seconds: 20),
+      );
+
+      request.headers.contentType = ContentType.json;
+
+      request.write(
+        jsonEncode({
+          'model': modelName,
+          'messages': [
+            {
+              'role': 'system',
+              'content': systemPrompt,
             },
-            body: jsonEncode({
-              'model': modelName,
-              'messages': chatMessages,
-              'stream': false,
-              'think': false,
-              'keep_alive': '10m',
-            }),
-          )
+            ...messages.map(
+              (message) => {
+                'role': message.role,
+                'content': message.content,
+              },
+            ),
+          ],
+          'stream': false,
+          'think': false,
+          'keep_alive': '10m',
+        }),
+      );
+
+      final response = await request.close().timeout(
+        const Duration(minutes: 5),
+      );
+
+      final responseText = await response
+          .transform(utf8.decoder)
+          .join()
           .timeout(const Duration(minutes: 5));
 
       if (response.statusCode != 200) {
-        throw Exception(
-          'خطای سرور: ${response.statusCode}',
+        throw HttpException(
+          'خطای سرور: ${response.statusCode}\n$responseText',
         );
       }
 
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(responseText);
 
-      final answer = data['message']['content']
-          .toString()
+      final answer = data['message']?['content']
+          ?.toString()
           .trim();
 
-      if (answer.isEmpty) {
+      if (answer == null || answer.isEmpty) {
         throw Exception('پاسخ موتور خالی است.');
       }
 
       if (!mounted) return;
 
       setState(() {
-        messages.add({
-          'role': 'assistant',
-          'content': answer,
-        });
+        messages.add(
+          ChatMessage(
+            role: 'assistant',
+            content: answer,
+          ),
+        );
       });
+
+    } on SocketException {
+      addError(
+        'اتصال به موتور برقرار نشد. '
+        'مطمئن شو لپ‌تاپ روشن است و Ollama اجرا می‌شود.',
+      );
+
+    } on TimeoutException {
+      addError(
+        'پاسخ‌گویی بیش از حد طول کشید. '
+        'دوباره امتحان کن.',
+      );
+
+    } on HttpException catch (e) {
+      addError(e.message);
 
     } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        messages.add({
-          'role': 'assistant',
-          'content':
-              'ارتباط با موتور هوش مصنوعی برقرار نشد.\n'
-              'جزئیات خطا: $e',
-        });
-      });
+      addError('خطای غیرمنتظره:\n$e');
 
     } finally {
+      client.close(force: true);
+
       if (mounted) {
         setState(() {
           isLoading = false;
         });
 
-        _scrollToBottom();
+        scrollToBottom();
       }
     }
+  }
+
+  void addError(String text) {
+    if (!mounted) return;
+
+    setState(() {
+      messages.add(
+        ChatMessage(
+          role: 'assistant',
+          content: text,
+        ),
+      );
+    });
   }
 
   void newChat() {
@@ -169,14 +211,16 @@ class _ChatPageState extends State<ChatPage> {
     setState(() {
       messages.clear();
     });
+
+    controller.clear();
   }
 
-  void _scrollToBottom() {
+  void scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (scrollController.hasClients) {
         scrollController.animateTo(
           scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
+          duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
         );
       }
@@ -185,14 +229,14 @@ class _ChatPageState extends State<ChatPage> {
 
   Widget welcomeScreen() {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(25),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 90,
-              height: 90,
+              width: 95,
+              height: 95,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [
@@ -200,15 +244,17 @@ class _ChatPageState extends State<ChatPage> {
                     Color(0xFF37B9D6),
                   ],
                 ),
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(30),
               ),
               child: const Icon(
                 Icons.auto_awesome,
-                size: 45,
                 color: Colors.white,
+                size: 48,
               ),
             ),
+
             const SizedBox(height: 25),
+
             const Text(
               'سلام! من BLUEBERRY X هستم',
               textAlign: TextAlign.center,
@@ -217,23 +263,47 @@ class _ChatPageState extends State<ChatPage> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 12),
+
             const Text(
               'چه کاری می‌توانم برایت انجام دهم؟',
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 15,
                 color: Colors.white70,
               ),
             ),
+
+            const SizedBox(height: 30),
+
+            suggestion('برنامه‌نویسی'),
+            suggestion('آموزش و یادگیری'),
+            suggestion('تحلیل و حل مسائل'),
           ],
         ),
       ),
     );
   }
 
-  Widget messageBubble(
-      Map<String, String> message) {
-    final isUser = message['role'] == 'user';
+  Widget suggestion(String title) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      child: OutlinedButton(
+        onPressed: () {
+          controller.text = 'در زمینه $title به من کمک کن.';
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(title),
+        ),
+      ),
+    );
+  }
+
+  Widget messageBubble(ChatMessage message) {
+    final isUser = message.role == 'user';
 
     return Align(
       alignment: isUser
@@ -241,12 +311,11 @@ class _ChatPageState extends State<ChatPage> {
           : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth:
-              MediaQuery.of(context).size.width * 0.86,
+          maxWidth: MediaQuery.of(context).size.width * 0.88,
         ),
         margin: const EdgeInsets.symmetric(
+          horizontal: 13,
           vertical: 7,
-          horizontal: 12,
         ),
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
@@ -256,7 +325,8 @@ class _ChatPageState extends State<ChatPage> {
           borderRadius: BorderRadius.circular(18),
         ),
         child: SelectableText(
-          message['content'] ?? '',
+          message.content,
+          textDirection: TextDirection.rtl,
           style: const TextStyle(
             fontSize: 14,
             height: 1.9,
@@ -269,8 +339,15 @@ class _ChatPageState extends State<ChatPage> {
 
   Widget composer() {
     return Container(
-      padding: const EdgeInsets.all(12),
-      color: const Color(0xFF11182B),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 15),
+      decoration: const BoxDecoration(
+        color: Color(0xFF11182B),
+        border: Border(
+          top: BorderSide(
+            color: Color(0xFF293550),
+          ),
+        ),
+      ),
       child: SafeArea(
         child: Row(
           children: [
@@ -279,27 +356,28 @@ class _ChatPageState extends State<ChatPage> {
                 controller: controller,
                 minLines: 1,
                 maxLines: 5,
+                textDirection: TextDirection.rtl,
+                textAlign: TextAlign.right,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => sendMessage(),
                 decoration: InputDecoration(
                   hintText: 'پیامت را بنویس...',
                   filled: true,
-                  fillColor:
-                      const Color(0xFF1B263B),
+                  fillColor: const Color(0xFF1B263B),
                   border: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(20),
                     borderSide: BorderSide.none,
                   ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(
+                  contentPadding: const EdgeInsets.symmetric(
                     horizontal: 17,
-                    vertical: 13,
+                    vertical: 14,
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 9),
+
+            const SizedBox(width: 10),
+
             Container(
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
@@ -308,12 +386,10 @@ class _ChatPageState extends State<ChatPage> {
                     Color(0xFF37B9D6),
                   ],
                 ),
-                borderRadius:
-                    BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: IconButton(
-                onPressed:
-                    isLoading ? null : sendMessage,
+                onPressed: isLoading ? null : sendMessage,
                 icon: const Icon(
                   Icons.send_rounded,
                   color: Colors.white,
@@ -331,33 +407,22 @@ class _ChatPageState extends State<ChatPage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF11182B),
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'BLUEBERRY X',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
-              ),
-            ),
-            Text(
-              'دستیار هوشمند',
-              style: TextStyle(
-                fontSize: 11,
-                color: Colors.white60,
-              ),
-            ),
-          ],
+        title: const Text(
+          'BLUEBERRY X',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         actions: [
           IconButton(
             onPressed: newChat,
             icon: const Icon(Icons.add_comment_rounded),
-            tooltip: 'گفتگوی جدید',
+            tooltip: 'گفت‌وگوی جدید',
           ),
         ],
       ),
+
       body: Column(
         children: [
           Expanded(
@@ -365,12 +430,10 @@ class _ChatPageState extends State<ChatPage> {
                 ? welcomeScreen()
                 : ListView.builder(
                     controller: scrollController,
-                    padding:
-                        const EdgeInsets.symmetric(
+                    padding: const EdgeInsets.symmetric(
                       vertical: 12,
                     ),
-                    itemCount: messages.length +
-                        (isLoading ? 1 : 0),
+                    itemCount: messages.length + (isLoading ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index == messages.length) {
                         return const Padding(
@@ -380,24 +443,24 @@ class _ChatPageState extends State<ChatPage> {
                               SizedBox(
                                 width: 20,
                                 height: 20,
-                                child:
-                                    CircularProgressIndicator(
+                                child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                 ),
                               ),
                               SizedBox(width: 12),
-                              Text('BLUEBERRY X در حال پاسخ است...'),
+                              Text(
+                                'BLUEBERRY X در حال پاسخ است...',
+                              ),
                             ],
                           ),
                         );
                       }
 
-                      return messageBubble(
-                        messages[index],
-                      );
+                      return messageBubble(messages[index]);
                     },
                   ),
           ),
+
           composer(),
         ],
       ),
